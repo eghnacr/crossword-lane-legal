@@ -7,6 +7,11 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#3B5BDB">
 <meta name="apple-itunes-app" content="app-id=6802071946">
+<script>
+  // An invite gift's link (?d=) without Safari's own App Store banner: a
+  // download from it would skip the badge below, which copies the link.
+  if (/[?&]d=/.test(location.search)) document.querySelector('meta[name="apple-itunes-app"]').remove();
+</script>
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -231,6 +236,81 @@ h1 {
   text-wrap: pretty;
 }
 
+/* The invite gift (?d=): a picture clue and its first letters, what the game
+   is at a glance; then, on an iPhone, the two steps that carry the link over
+   the App Store. --n is the word's length. */
+.clue { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 4px 0 2px; }
+.pic {
+  flex: none;
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #90CAF9, 0 8px 18px rgba(8, 14, 45, 0.28);
+}
+.pic img { display: block; width: 56px; height: 56px; object-fit: contain; }
+.arrow { flex: none; margin: 0 3px 0 1px; border-left: 11px solid #fff; border-block: 9px solid transparent; }
+.letters { display: flex; gap: 6px; }
+.letters span {
+  --w: min(46px, calc((min(100vw, 420px) - 132px - (var(--n, 4) - 1) * 6px) / var(--n, 4)));
+  display: grid;
+  place-items: center;
+  width: var(--w);
+  height: calc(var(--w) * 1.09);
+  border-radius: calc(var(--w) * 0.26);
+  font-weight: 900;
+  font-size: calc(var(--w) * 0.61);
+  line-height: 1;
+  color: #4E342E;
+  background: linear-gradient(180deg, var(--face-top), var(--face-bottom));
+  box-shadow: 0 4px 0 var(--amber-lip);
+}
+.letters span:empty { background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4); }
+.how {
+  width: 100%;
+  max-width: 330px;
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.17);
+  text-align: left;
+}
+.how div { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 15px; line-height: 1.35; }
+.how b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--amber);
+  color: #4E342E;
+  font-weight: 900;
+  font-size: 15px;
+}
+.how i {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--indigo-lo);
+  font-style: normal;
+  font-weight: 900;
+  font-size: 14px;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.how i svg { flex: none; width: 13px; height: 13px; }
+.how p { margin: 0 0 0 40px; font-weight: 600; font-size: 13.5px; line-height: 1.35; color: rgba(255, 255, 255, 0.78); }
+.gift { margin: 2px 0 0; max-width: 32ch; font-weight: 700; font-size: 14px; line-height: 1.45; color: var(--face-bottom); text-wrap: balance; }
+
 footer {
   display: grid;
   justify-items: center;
@@ -265,6 +345,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       <span class="sr" id="copystatus" role="status" aria-live="polite"></span>
     </section>
     <p class="nocode" id="nocode" data-i18n="noCode" hidden>This link has no invite code. Ask your friend for it.</p>
+    <div class="clue" id="clue" aria-hidden="true" hidden>
+      <div class="pic"><img src="../img/clue-train.png" width="56" height="56" alt=""></div>
+      <span class="arrow"></span>
+      <div class="letters" id="letters"></div>
+    </div>
 
     <div class="actions">
       <a class="btn primary" id="open" data-i18n="open" hidden>Open in the app</a>
@@ -278,6 +363,12 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       </div>
       <p class="soon" id="soon" data-i18n="soon" hidden>Android version coming soon</p>
     </div>
+    <div class="how" id="how" hidden>
+      <div><b>1</b><span data-i18n="giftInstall">Install the app and open it</span></div>
+      <div><b>2</b><span><span data-i18n="giftTap">Tap</span> <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="3"/><path d="M9 5V3.500h6V5"/></svg><span data-i18n="giftPaste">Paste</span></i> <span data-i18n="giftTapEnd"></span></span></div>
+      <p data-i18n="giftAgain">If that doesn’t work, tap this link again.</p>
+    </div>
+    <p class="gift" id="gift" data-i18n="giftLine" hidden>When you finish 5 puzzles, your friend gets 7 days of Premium+.</p>
     <p class="after" id="after" data-i18n="after" hidden>Install the app, then go back to the chat and tap the invite link again. Or open the Online tab in the app, tap Enter code and type this code.</p>
   </div>
 
@@ -320,6 +411,10 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
     // base32 characters, read as it comes (never upper-cased or trimmed).
     var FRIEND_TOKEN = /^[a-z2-7]{24}$/;
 
+    // AccountContract.giftTokenPattern: an invite gift's token, 10 of the
+    // player code's characters, read as it comes.
+    var GIFT_TOKEN = /^[23456789BCDFGHJKMNPQRSTVWXYZ]{10}$/;
+
     // The query's c, as the app reads the link (invite_link_inbox.dart):
     // when c comes twice the last one counts, as in Dart's queryParameters.
     // Faz 3: a challenge link will carry a marker beside c (e.g.
@@ -339,6 +434,25 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       var all = new URLSearchParams(search || '').getAll('f');
       var token = all.length ? all[all.length - 1] : null;
       return token !== null && FRIEND_TOKEN.test(token) ? token : null;
+    }
+
+    // The query's d, an invite gift's token (/m/?d=<token>), read as f is.
+    function giftFrom(search) {
+      var all = new URLSearchParams(search || '').getAll('d');
+      var token = all.length ? all[all.length - 1] : null;
+      return token !== null && GIFT_TOKEN.test(token) ? token : null;
+    }
+
+    // The link an iPhone's friend carries over the App Store and pastes.
+    function giftUrl(token) {
+      return 'https://crosswordlane.com/m/?d=' + encodeURIComponent(token);
+    }
+
+    // The Play listing that hands the token to the app with the install: the
+    // app reads it back from the install referrer (InstallReferrer.giftToken).
+    function giftPlayUrl(token) {
+      return PLAY_URL + '&referrer=' +
+        encodeURIComponent('utm_source=invite&utm_medium=gift&d=' + token);
     }
 
     // 'ios', 'android' or 'other'. iPadOS asks for desktop pages, so an
@@ -390,14 +504,20 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
     // valid f and a valid c, f wins, as in the app: the inbox holds such a
     // link for Home (takeInvite), which opens the friend-link sheet, not
     // Kod gir (home_screen.dart, _openLink). The app never makes such a link.
+    // An invite gift (gift, a token) is the first of them all, as GiftService
+    // takes it from the inbox before Home looks: its own texts, the picture
+    // clue, the stores, and on an iPhone the steps that paste the link. No
+    // "open in the app": the link is for someone who does not have it yet.
     function plan(search, userAgent, maxTouchPoints, languages, language) {
-      var friend = friendFrom(search);
-      var code = friend === null ? codeFrom(search) : null;
+      var gift = giftFrom(search);
+      var friend = gift === null ? friendFrom(search) : null;
+      var code = gift === null && friend === null ? codeFrom(search) : null;
       var device = deviceOf(userAgent, maxTouchPoints);
       return {
         lang: langOf(new URLSearchParams(search || '').get('lang'), languages, language),
         code: code,
         friend: friend,
+        gift: gift,
         device: device,
         open: device !== 'android' ? null :
           friend !== null ? friendIntentUrl(friend) :
@@ -405,7 +525,8 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
         appStore: device !== 'android',
         play: ANDROID_PUBLIC && device !== 'ios',
         soon: !ANDROID_PUBLIC && device !== 'ios',
-        after: (code !== null || friend !== null) && (ANDROID_PUBLIC || device !== 'android')
+        after: (code !== null || friend !== null) && (ANDROID_PUBLIC || device !== 'android'),
+        steps: gift !== null && device === 'ios'
       };
     }
 
@@ -413,6 +534,9 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       normalizeJoinCode: normalizeJoinCode,
       codeFrom: codeFrom,
       friendFrom: friendFrom,
+      giftFrom: giftFrom,
+      giftUrl: giftUrl,
+      giftPlayUrl: giftPlayUrl,
       deviceOf: deviceOf,
       langOf: langOf,
       intentUrl: intentUrl,
@@ -431,6 +555,10 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
   // (mpFriendRequestsClosed), the lead is the app's mpFriendLinkAcceptBody
   // (in es, de, fr, it, pl, pt led by "accept it in the app", so it names no
   // one), and the after line also covers a friend who scanned the QR code.
+  // gift* (DRAFT) are the invite gift's (?d=), 1.4.0: the heading and lead,
+  // the word of the picture clue (all its letters but the last show), the two
+  // steps on an iPhone, whose giftPaste is iOS's own word for its paste
+  // button, and what the friend's five puzzles earn whoever sent the link.
   var TEXT = {
     tr: {
       title: 'Crossword Lane daveti',
@@ -449,6 +577,16 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       friendHeading: 'Sana bir arkadaşlık isteği var',
       friendLead: 'Arkadaş olunca birbirinizi listede görür, maça çağırabilirsiniz.',
       friendAfter: 'Uygulamayı yükle, sonra arkadaşlık bağlantısını yeniden aç: bağlantıya tekrar dokun ya da QR kodu yeniden okut.',
+      // DRAFT: the invite gift (?d=), not yet approved.
+      giftHeading: 'Arkadaşın seni oyuna çağırıyor',
+      giftLead: 'Resme bak, kelimeyi bul. Ücretsiz.',
+      giftWord: 'TREN',
+      giftInstall: 'Yükle ve uygulamayı aç',
+      giftTap: '',
+      giftPaste: 'Yapıştır',
+      giftTapEnd: 'düğmesine dokun',
+      giftAgain: 'Olmazsa bu bağlantıya yeniden dokun.',
+      giftLine: 'Sen 5 bulmaca bitirince arkadaşın 7 gün Premium+ kazanır.',
       badge: 'App Store’dan İndirin',
       privacy: 'Gizlilik Politikası',
       terms: 'Kullanım Şartları'
@@ -470,6 +608,16 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       friendHeading: 'You have a friend request',
       friendLead: 'As friends you see each other in your lists and can invite each other to games.',
       friendAfter: 'Install the app, then open the friend link again: tap it again or scan the QR code again.',
+      // DRAFT: the invite gift (?d=), not yet approved.
+      giftHeading: 'A friend invited you to play',
+      giftLead: 'Look at the picture, find the word. Free.',
+      giftWord: 'TRAIN',
+      giftInstall: 'Install the app and open it',
+      giftTap: 'Tap',
+      giftPaste: 'Paste',
+      giftTapEnd: '',
+      giftAgain: 'If that doesn’t work, tap this link again.',
+      giftLine: 'When you finish 5 puzzles, your friend gets 7 days of Premium+.',
       badge: 'Download on the App Store',
       privacy: 'Privacy Policy',
       terms: 'Terms of Use'
@@ -491,6 +639,16 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       friendHeading: 'Tienes una solicitud de amistad',
       friendLead: 'Acéptala en la app y podrás ver a esta persona en tu lista e invitarla a partidas.',
       friendAfter: 'Instala la app y vuelve a abrir el enlace de amistad: tócalo otra vez o escanea de nuevo el código QR.',
+      // DRAFT: the invite gift (?d=), not yet approved.
+      giftHeading: 'Alguien te invita a jugar',
+      giftLead: 'Mira la imagen y encuentra la palabra. Gratis.',
+      giftWord: 'TREN',
+      giftInstall: 'Instala la app y ábrela',
+      giftTap: 'Toca',
+      giftPaste: 'Pegar',
+      giftTapEnd: '',
+      giftAgain: 'Si no funciona, vuelve a tocar este enlace.',
+      giftLine: 'Cuando termines 5 crucigramas, quien te invitó gana 7 días de Premium+.',
       badge: 'Consíguelo en el App Store',
       privacy: 'Política de privacidad',
       terms: 'Términos de uso'
@@ -512,6 +670,16 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       friendHeading: 'Du hast eine Freundschaftsanfrage',
       friendLead: 'Nimm sie in der App an: Dann seht ihr euch gegenseitig in euren Listen und könnt euch zu Spielen einladen.',
       friendAfter: 'Installiere die App und öffne den Freundschaftslink dann noch einmal: Tippe erneut darauf oder scanne den QR-Code noch einmal.',
+      // DRAFT: the invite gift (?d=), not yet approved.
+      giftHeading: 'Du bist zum Spielen eingeladen',
+      giftLead: 'Schau aufs Bild, finde das Wort. Kostenlos.',
+      giftWord: 'ZUG',
+      giftInstall: 'Installiere die App und öffne sie',
+      giftTap: 'Tippe auf',
+      giftPaste: 'Einsetzen',
+      giftTapEnd: '',
+      giftAgain: 'Falls das nicht klappt, tippe noch einmal auf diesen Link.',
+      giftLine: 'Wenn du 5 Rätsel gelöst hast, bekommt die Person, die dich eingeladen hat, 7 Tage Premium+.',
       badge: 'Laden im App Store',
       privacy: 'Datenschutzerklärung',
       terms: 'Nutzungsbedingungen'
@@ -533,6 +701,16 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       friendHeading: 'Tu as reçu une demande d’ami',
       friendLead: 'Accepte-la dans l’appli : vous vous verrez dans vos listes d’amis et pourrez vous inviter à des parties.',
       friendAfter: 'Installe l’appli, puis ouvre à nouveau le lien d’ami : touche-le encore une fois ou scanne de nouveau le code QR.',
+      // DRAFT: the invite gift (?d=), not yet approved.
+      giftHeading: 'Quelqu’un t’invite à jouer',
+      giftLead: 'Regarde l’image, trouve le mot. Gratuit.',
+      giftWord: 'TRAIN',
+      giftInstall: 'Installe l’appli et ouvre-la',
+      giftTap: 'Touche',
+      giftPaste: 'Coller',
+      giftTapEnd: '',
+      giftAgain: 'Si ça ne marche pas, touche à nouveau ce lien.',
+      giftLine: 'Quand tu auras fini 5 grilles, la personne qui t’invite gagnera 7 jours de Premium+.',
       badge: 'Télécharger dans l’App Store',
       privacy: 'Politique de confidentialité',
       terms: 'Conditions d’utilisation'
@@ -554,6 +732,16 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       friendHeading: 'Hai una richiesta di amicizia',
       friendLead: 'Accettala nell’app: vi vedrete a vicenda nelle vostre liste e potrete invitarvi alle partite.',
       friendAfter: 'Installa l’app, poi apri di nuovo il link di amicizia: toccalo ancora o scansiona di nuovo il codice QR.',
+      // DRAFT: the invite gift (?d=), not yet approved.
+      giftHeading: 'Qualcuno ti invita a giocare',
+      giftLead: 'Guarda l’immagine, trova la parola. Gratis.',
+      giftWord: 'TRENO',
+      giftInstall: 'Installa l’app e aprila',
+      giftTap: 'Tocca',
+      giftPaste: 'Incolla',
+      giftTapEnd: '',
+      giftAgain: 'Se non funziona, tocca di nuovo questo link.',
+      giftLine: 'Quando finisci 5 cruciverba, chi ti ha invitato riceve 7 giorni di Premium+.',
       badge: 'Scarica su App Store',
       privacy: 'Informativa sulla privacy',
       terms: 'Termini di utilizzo'
@@ -575,6 +763,16 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       friendHeading: 'Du har en vänförfrågan',
       friendLead: 'Som vänner ser ni varandra i era listor och kan bjuda in varandra till matcher.',
       friendAfter: 'Installera appen och öppna sedan vänlänken igen: tryck på den igen eller skanna QR-koden igen.',
+      // DRAFT: the invite gift (?d=), not yet approved.
+      giftHeading: 'En vän bjuder in dig att spela',
+      giftLead: 'Titta på bilden, hitta ordet. Gratis.',
+      giftWord: 'TÅG',
+      giftInstall: 'Installera appen och öppna den',
+      giftTap: 'Tryck på',
+      giftPaste: 'Klistra in',
+      giftTapEnd: '',
+      giftAgain: 'Om det inte fungerar, tryck på länken igen.',
+      giftLine: 'När du har klarat 5 korsord får din vän 7 dagar Premium+.',
       badge: 'Hämta i App Store',
       privacy: 'Integritetspolicy',
       terms: 'Användarvillkor'
@@ -596,6 +794,16 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       friendHeading: 'Masz zaproszenie do znajomych',
       friendLead: 'Przyjmij je w aplikacji: będziecie się widzieć na swoich listach znajomych i zapraszać do gier.',
       friendAfter: 'Zainstaluj aplikację, a potem otwórz link do znajomych jeszcze raz: dotknij go ponownie albo zeskanuj ponownie kod QR.',
+      // DRAFT: the invite gift (?d=), not yet approved.
+      giftHeading: 'Ktoś zaprasza cię do gry',
+      giftLead: 'Spójrz na obrazek, znajdź słowo. Za darmo.',
+      giftWord: 'POCIĄG',
+      giftInstall: 'Zainstaluj aplikację i ją otwórz',
+      giftTap: 'Dotknij',
+      giftPaste: 'Wklej',
+      giftTapEnd: '',
+      giftAgain: 'Jeśli to nie zadziała, dotknij tego linku jeszcze raz.',
+      giftLine: 'Gdy ukończysz 5 krzyżówek, osoba, która cię zaprasza, dostanie 7 dni Premium+.',
       badge: 'Pobierz w App Store',
       privacy: 'Polityka prywatności',
       terms: 'Regulamin'
@@ -617,6 +825,16 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       friendHeading: 'Je hebt een vriendschapsverzoek',
       friendLead: 'Als vrienden zien jullie elkaar in elkaars vriendenlijst en kunnen jullie elkaar uitnodigen voor een spel.',
       friendAfter: 'Installeer de app en open de vriendschapslink daarna opnieuw: tik er nog een keer op of scan de QR-code opnieuw.',
+      // DRAFT: the invite gift (?d=), not yet approved.
+      giftHeading: 'Iemand nodigt je uit om te spelen',
+      giftLead: 'Kijk naar het plaatje, vind het woord. Gratis.',
+      giftWord: 'TREIN',
+      giftInstall: 'Installeer de app en open hem',
+      giftTap: 'Tik op',
+      giftPaste: 'Plak',
+      giftTapEnd: '',
+      giftAgain: 'Werkt dat niet? Tik dan opnieuw op deze link.',
+      giftLine: 'Als je 5 puzzels af hebt, krijgt degene die je uitnodigt 7 dagen Premium+.',
       badge: 'Download in de App Store',
       privacy: 'Privacybeleid',
       terms: 'Gebruiksvoorwaarden'
@@ -638,6 +856,16 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       friendHeading: 'Você recebeu um pedido de amizade',
       friendLead: 'Aceite no app: cada pessoa vê a outra na lista de amizades e as duas podem trocar convites para partidas.',
       friendAfter: 'Instale o app e abra de novo o link de amizade: toque nele outra vez ou leia de novo o código QR.',
+      // DRAFT: the invite gift (?d=), not yet approved.
+      giftHeading: 'Alguém convidou você para jogar',
+      giftLead: 'Veja a imagem, encontre a palavra. Grátis.',
+      giftWord: 'TREM',
+      giftInstall: 'Instale o app e abra',
+      giftTap: 'Toque em',
+      giftPaste: 'Colar',
+      giftTapEnd: '',
+      giftAgain: 'Se não funcionar, toque de novo neste link.',
+      giftLine: 'Quando você concluir 5 níveis, quem convidou ganha 7 dias de Premium+.',
       badge: 'Baixar na App Store',
       privacy: 'Política de privacidade',
       terms: 'Termos de uso'
@@ -650,7 +878,10 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
   var t = TEXT[p.lang];
   // A friend link's texts in place of the invite's.
   var FRIEND = { title: 'friendTitle', heading: 'friendHeading', lead: 'friendLead', after: 'friendAfter' };
-  var say = function (key) { return t[p.friend !== null && FRIEND[key] ? FRIEND[key] : key]; };
+  // An invite gift's: its heading is the page's title too.
+  var GIFT = { title: 'giftHeading', heading: 'giftHeading', lead: 'giftLead' };
+  var OTHER = p.gift !== null ? GIFT : p.friend !== null ? FRIEND : {};
+  var say = function (key) { return t[OTHER[key] || key]; };
 
   document.documentElement.lang = p.lang;
   document.title = say('title');
@@ -681,6 +912,43 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
     $('open').hidden = false;
   }
   $('after').hidden = !p.after;
+
+  if (p.gift !== null) {
+    var word = Array.from(t.giftWord);
+    $('letters').style.setProperty('--n', String(word.length));
+    word.forEach(function (letter, i) {
+      var tile = document.createElement('span');
+      if (i < word.length - 1) tile.textContent = letter;
+      $('letters').appendChild(tile);
+    });
+    $('clue').hidden = false;
+    $('gift').hidden = false;
+    $('how').hidden = !p.steps;
+    $('play').href = Invite.giftPlayUrl(p.gift);
+    // On an iPhone the store's badge copies the link on its way: the app then
+    // offers Apple's paste button for it. The old way first, which is done
+    // before the store opens over this page.
+    if (p.steps) {
+      $('appstore').addEventListener('click', function () {
+        var url = Invite.giftUrl(p.gift);
+        var line = document.createElement('span');
+        line.textContent = url;
+        line.className = 'sr';
+        line.style.userSelect = line.style.webkitUserSelect = 'all';
+        document.body.appendChild(line);
+        var range = document.createRange();
+        range.selectNodeContents(line);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        try { document.execCommand('copy'); } catch (e) {}
+        selection.removeAllRanges();
+        line.remove();
+        try { navigator.clipboard.writeText(url).catch(function () {}); } catch (e) {}
+      });
+    }
+    return;
+  }
 
   // A friend link has no code to show.
   if (p.friend !== null) return;
