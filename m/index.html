@@ -316,11 +316,29 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       return JOIN_CODE.test(code) ? code : null;
     }
 
+    // MpContract.friendTokenPattern: a friend link's token, 24 lower-case
+    // base32 characters, read as it comes (never upper-cased or trimmed).
+    var FRIEND_TOKEN = /^[a-z2-7]{24}$/;
+
     // The query's c, as the app reads the link (invite_link_inbox.dart):
     // when c comes twice the last one counts, as in Dart's queryParameters.
+    // Faz 3: a challenge link will carry a marker beside c (e.g.
+    // ?c=KOD&t=ch; its name is fixed in meydan_okuma_plan item 6, "Sürüm
+    // adımı"). The page will then show the challenge texts (webChallenge*);
+    // the app ignores the marker and reads c as today. This page must go
+    // live before the app build that sends such links.
     function codeFrom(search) {
       var all = new URLSearchParams(search || '').getAll('c');
       return all.length ? normalizeJoinCode(all[all.length - 1]) : null;
+    }
+
+    // The query's f, a friend link's token (/m/?f=<token>), as the app
+    // reads it (invite_link_inbox.dart): the last f, then null unless it
+    // has the token's shape.
+    function friendFrom(search) {
+      var all = new URLSearchParams(search || '').getAll('f');
+      var token = all.length ? all[all.length - 1] : null;
+      return token !== null && FRIEND_TOKEN.test(token) ? token : null;
     }
 
     // 'ios', 'android' or 'other'. iPadOS asks for desktop pages, so an
@@ -354,31 +372,51 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
         ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
     }
 
+    // The same intent link for a friend link's token, with the same fallback.
+    function friendIntentUrl(token) {
+      var fallback = ANDROID_PUBLIC ? PLAY_URL :
+        'https://crosswordlane.com/m/?f=' + encodeURIComponent(token);
+      return 'intent://crosswordlane.com/m/?f=' + encodeURIComponent(token) +
+        '#Intent;scheme=https;package=' + APP_PACKAGE +
+        ';S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
+    }
+
     // What the page shows. No "open in the app" on iOS: a tap on a
     // crosswordlane.com link from this page stays in Safari. Without a code
     // there is nothing to bring to the app, so only the stores show. While
     // Android is not public, "soon" stands where "play" would.
+    // A friend link (friend, a token) shows no code: the friend-link texts,
+    // the stores and its own "open in the app". When a link carries both a
+    // valid f and a valid c, f wins, as in the app: the inbox holds such a
+    // link for Home (takeInvite), which opens the friend-link sheet, not
+    // Kod gir (home_screen.dart, _openLink). The app never makes such a link.
     function plan(search, userAgent, maxTouchPoints, languages, language) {
-      var code = codeFrom(search);
+      var friend = friendFrom(search);
+      var code = friend === null ? codeFrom(search) : null;
       var device = deviceOf(userAgent, maxTouchPoints);
       return {
         lang: langOf(new URLSearchParams(search || '').get('lang'), languages, language),
         code: code,
+        friend: friend,
         device: device,
-        open: device === 'android' && code !== null ? intentUrl(code) : null,
+        open: device !== 'android' ? null :
+          friend !== null ? friendIntentUrl(friend) :
+          code !== null ? intentUrl(code) : null,
         appStore: device !== 'android',
         play: ANDROID_PUBLIC && device !== 'ios',
         soon: !ANDROID_PUBLIC && device !== 'ios',
-        after: code !== null && (ANDROID_PUBLIC || device !== 'android')
+        after: (code !== null || friend !== null) && (ANDROID_PUBLIC || device !== 'android')
       };
     }
 
     return {
       normalizeJoinCode: normalizeJoinCode,
       codeFrom: codeFrom,
+      friendFrom: friendFrom,
       deviceOf: deviceOf,
       langOf: langOf,
       intentUrl: intentUrl,
+      friendIntentUrl: friendIntentUrl,
       plan: plan
     };
   })();
@@ -388,6 +426,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
   // Swedish, Polish, Dutch and Portuguese say the same, with a lead that names no one, so it needs no gender. Online /
   // Enter code are the app's own labels (mpTabOnline, mpEnterCode in
   // lib/l10n/app_*.arb); "soon" is the home page's Android line, word for word.
+  // friend* (DRAFT) stand in for title, heading, lead and after on a friend
+  // link: "friend request" is each language's term in the app
+  // (mpFriendRequestsClosed), the lead is the app's mpFriendLinkAcceptBody
+  // (in es, de, fr, it, pl, pt led by "accept it in the app", so it names no
+  // one), and the after line also covers a friend who scanned the QR code.
   var TEXT = {
     tr: {
       title: 'Crossword Lane daveti',
@@ -401,6 +444,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       play: 'Google Play’den İndirin',
       soon: 'Android sürümü yakında',
       noCode: 'Bu linkte davet kodu yok. Kodu arkadaşından iste.',
+      // DRAFT: the friend link (?f=), not yet approved.
+      friendTitle: 'Crossword Lane arkadaşlık isteği',
+      friendHeading: 'Sana bir arkadaşlık isteği var',
+      friendLead: 'Arkadaş olunca birbirinizi listede görür, maça çağırabilirsiniz.',
+      friendAfter: 'Uygulamayı yükle, sonra arkadaşlık bağlantısını yeniden aç: bağlantıya tekrar dokun ya da QR kodu yeniden okut.',
       badge: 'App Store’dan İndirin',
       privacy: 'Gizlilik Politikası',
       terms: 'Kullanım Şartları'
@@ -417,6 +465,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       play: 'Get it on Google Play',
       soon: 'Android version coming soon',
       noCode: 'This link has no invite code. Ask your friend for it.',
+      // DRAFT: the friend link (?f=), not yet approved.
+      friendTitle: 'Crossword Lane friend request',
+      friendHeading: 'You have a friend request',
+      friendLead: 'As friends you see each other in your lists and can invite each other to games.',
+      friendAfter: 'Install the app, then open the friend link again: tap it again or scan the QR code again.',
       badge: 'Download on the App Store',
       privacy: 'Privacy Policy',
       terms: 'Terms of Use'
@@ -433,6 +486,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       play: 'Disponible en Google Play',
       soon: 'Versión para Android muy pronto',
       noCode: 'Este enlace no tiene código de invitación. Pídeselo a quien te lo envió.',
+      // DRAFT: the friend link (?f=), not yet approved.
+      friendTitle: 'Solicitud de amistad en Crossword Lane',
+      friendHeading: 'Tienes una solicitud de amistad',
+      friendLead: 'Acéptala en la app y podrás ver a esta persona en tu lista e invitarla a partidas.',
+      friendAfter: 'Instala la app y vuelve a abrir el enlace de amistad: tócalo otra vez o escanea de nuevo el código QR.',
       badge: 'Consíguelo en el App Store',
       privacy: 'Política de privacidad',
       terms: 'Términos de uso'
@@ -449,6 +507,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       play: 'Jetzt bei Google Play',
       soon: 'Android-Version kommt bald',
       noCode: 'In diesem Link fehlt der Einladungscode. Frag die Person, die ihn dir geschickt hat.',
+      // DRAFT: the friend link (?f=), not yet approved.
+      friendTitle: 'Freundschaftsanfrage bei Crossword Lane',
+      friendHeading: 'Du hast eine Freundschaftsanfrage',
+      friendLead: 'Nimm sie in der App an: Dann seht ihr euch gegenseitig in euren Listen und könnt euch zu Spielen einladen.',
+      friendAfter: 'Installiere die App und öffne den Freundschaftslink dann noch einmal: Tippe erneut darauf oder scanne den QR-Code noch einmal.',
       badge: 'Laden im App Store',
       privacy: 'Datenschutzerklärung',
       terms: 'Nutzungsbedingungen'
@@ -465,6 +528,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       play: 'Disponible sur Google Play',
       soon: 'Version Android bientôt disponible',
       noCode: 'Ce lien ne contient pas de code d’invitation. Demande-le à la personne qui te l’a envoyé.',
+      // DRAFT: the friend link (?f=), not yet approved.
+      friendTitle: 'Demande d’ami Crossword Lane',
+      friendHeading: 'Tu as reçu une demande d’ami',
+      friendLead: 'Accepte-la dans l’appli : vous vous verrez dans vos listes d’amis et pourrez vous inviter à des parties.',
+      friendAfter: 'Installe l’appli, puis ouvre à nouveau le lien d’ami : touche-le encore une fois ou scanne de nouveau le code QR.',
       badge: 'Télécharger dans l’App Store',
       privacy: 'Politique de confidentialité',
       terms: 'Conditions d’utilisation'
@@ -481,6 +549,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       play: 'Disponibile su Google Play',
       soon: 'Versione Android in arrivo',
       noCode: 'Questo link non contiene un codice invito. Chiedilo a chi te l’ha mandato.',
+      // DRAFT: the friend link (?f=), not yet approved.
+      friendTitle: 'Richiesta di amicizia su Crossword Lane',
+      friendHeading: 'Hai una richiesta di amicizia',
+      friendLead: 'Accettala nell’app: vi vedrete a vicenda nelle vostre liste e potrete invitarvi alle partite.',
+      friendAfter: 'Installa l’app, poi apri di nuovo il link di amicizia: toccalo ancora o scansiona di nuovo il codice QR.',
       badge: 'Scarica su App Store',
       privacy: 'Informativa sulla privacy',
       terms: 'Termini di utilizzo'
@@ -497,6 +570,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       play: 'Ladda ned på Google Play',
       soon: 'Android-versionen kommer snart',
       noCode: 'Länken har ingen inbjudningskod. Be den som skickade länken om koden.',
+      // DRAFT: the friend link (?f=), not yet approved.
+      friendTitle: 'Vänförfrågan i Crossword Lane',
+      friendHeading: 'Du har en vänförfrågan',
+      friendLead: 'Som vänner ser ni varandra i era listor och kan bjuda in varandra till matcher.',
+      friendAfter: 'Installera appen och öppna sedan vänlänken igen: tryck på den igen eller skanna QR-koden igen.',
       badge: 'Hämta i App Store',
       privacy: 'Integritetspolicy',
       terms: 'Användarvillkor'
@@ -513,6 +591,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       play: 'Pobierz z Google Play',
       soon: 'Wersja na Androida już wkrótce',
       noCode: 'Ten link nie zawiera kodu zaproszenia. Poproś o kod osobę, która wysłała link.',
+      // DRAFT: the friend link (?f=), not yet approved.
+      friendTitle: 'Zaproszenie do znajomych w Crossword Lane',
+      friendHeading: 'Masz zaproszenie do znajomych',
+      friendLead: 'Przyjmij je w aplikacji: będziecie się widzieć na swoich listach znajomych i zapraszać do gier.',
+      friendAfter: 'Zainstaluj aplikację, a potem otwórz link do znajomych jeszcze raz: dotknij go ponownie albo zeskanuj ponownie kod QR.',
       badge: 'Pobierz w App Store',
       privacy: 'Polityka prywatności',
       terms: 'Regulamin'
@@ -529,6 +612,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       play: 'Ontdek het op Google Play',
       soon: 'Android-versie komt binnenkort',
       noCode: 'Deze link bevat geen uitnodigingscode. Vraag de code aan wie je de link heeft gestuurd.',
+      // DRAFT: the friend link (?f=), not yet approved.
+      friendTitle: 'Vriendschapsverzoek in Crossword Lane',
+      friendHeading: 'Je hebt een vriendschapsverzoek',
+      friendLead: 'Als vrienden zien jullie elkaar in elkaars vriendenlijst en kunnen jullie elkaar uitnodigen voor een spel.',
+      friendAfter: 'Installeer de app en open de vriendschapslink daarna opnieuw: tik er nog een keer op of scan de QR-code opnieuw.',
       badge: 'Download in de App Store',
       privacy: 'Privacybeleid',
       terms: 'Gebruiksvoorwaarden'
@@ -545,6 +633,11 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
       play: 'Disponível no Google Play',
       soon: 'Versão para Android em breve',
       noCode: 'Este link não tem código de convite. Peça o código a quem enviou o link.',
+      // DRAFT: the friend link (?f=), not yet approved.
+      friendTitle: 'Pedido de amizade no Crossword Lane',
+      friendHeading: 'Você recebeu um pedido de amizade',
+      friendLead: 'Aceite no app: cada pessoa vê a outra na lista de amizades e as duas podem trocar convites para partidas.',
+      friendAfter: 'Instale o app e abra de novo o link de amizade: toque nele outra vez ou leia de novo o código QR.',
       badge: 'Baixar na App Store',
       privacy: 'Política de privacidade',
       terms: 'Termos de uso'
@@ -555,11 +648,14 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
   var p = Invite.plan(location.search, navigator.userAgent, navigator.maxTouchPoints,
     navigator.languages, navigator.language);
   var t = TEXT[p.lang];
+  // A friend link's texts in place of the invite's.
+  var FRIEND = { title: 'friendTitle', heading: 'friendHeading', lead: 'friendLead', after: 'friendAfter' };
+  var say = function (key) { return t[p.friend !== null && FRIEND[key] ? FRIEND[key] : key]; };
 
   document.documentElement.lang = p.lang;
-  document.title = t.title;
+  document.title = say('title');
   document.querySelectorAll('[data-i18n]').forEach(function (el) {
-    el.textContent = t[el.getAttribute('data-i18n')];
+    el.textContent = say(el.getAttribute('data-i18n'));
   });
 
   // Apple's own badge in the page's language; "App Store" is never translated by us.
@@ -586,6 +682,8 @@ footer nav a:hover { color: #fff; text-decoration: underline; text-underline-off
   }
   $('after').hidden = !p.after;
 
+  // A friend link has no code to show.
+  if (p.friend !== null) return;
   if (p.code === null) {
     $('nocode').hidden = false;
     return;
